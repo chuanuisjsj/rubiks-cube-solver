@@ -318,6 +318,21 @@ function solve(state0, opts) {
       method = 'two-phase-bb-inv';
     }
   }
+  if (o.inverseFull) {
+    // Solve the inverse state with a FULL budget (not a split one) and keep
+    // whichever direction is shorter. The two-phase minimum is not symmetric:
+    // a cube and its inverse can have different two-phase lengths.
+    // Wall budget: only what is left of this call's budget after the first
+    // direction (the node budget is what normally binds, so this is a
+    // safety net, not the binding constraint).
+    const budget2 = Math.max(0, o.budgetMs - (Date.now() - t0));
+    const tpI = solveTwoPhase(C.inverseState(state0), T, budget2, o);
+    tpInv = tpI;
+    if (tpI.moves && (!best || tpI.moves.length < best.length)) {
+      best = tpI.moves.slice().reverse().map((m) => C.moveInverse(m));
+      method = 'two-phase-bb-invfull';
+    }
+  }
   return {
     moves: best,
     length: best ? best.length : null,
